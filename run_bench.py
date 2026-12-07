@@ -7,6 +7,7 @@ captures timing metrics and responses, outputs CSV + JSONL.
 import csv
 import json
 import logging
+import os
 import re
 import subprocess
 import sys
@@ -26,13 +27,21 @@ logging.basicConfig(
 )
 log = logging.getLogger(__name__)
 
-import os
-BASE_URL = os.environ.get("BENCH_BASE_URL", "http://localhost:1234/v1")
+def _normalize_base_url(base_url):
+    base_url = base_url.rstrip("/")
+    return base_url if base_url.endswith("/v1") else f"{base_url}/v1"
+
+
+BASE_URL = _normalize_base_url(
+    os.environ.get("BENCH_BASE_URL", "http://localhost:1234/v1")
+)
 API_KEY = os.environ.get("BENCH_API_KEY", "lm-studio")
 
 MODELS = {
     "glm_51_mlx_36bit": {
-        "served_model": "/Users/macmini/models/GLM-5.1-RAM-420GB-MLX",
+        "served_model": os.environ.get(
+            "BENCH_MODEL", "/Users/macmini/models/GLM-5.1-RAM-420GB-MLX"
+        ),
         "quant": "MLX-3.6bit",
         "thinking": True,
     },
@@ -113,6 +122,7 @@ def stream_completion(client, model_cfg, messages, tools=None, max_tokens=512,
                 json=body,
                 headers={"Authorization": f"Bearer {API_KEY}", "Content-Type": "application/json"},
             ) as resp:
+                resp.raise_for_status()
                 buffer = ""
                 for raw_chunk in resp.iter_text():
                     buffer += raw_chunk
@@ -171,7 +181,7 @@ def stream_completion(client, model_cfg, messages, tools=None, max_tokens=512,
                         if fr:
                             finish_reason = fr
 
-    except Exception as e:
+    except httpx.HTTPError as e:
         # propagate so caller can retry; do NOT synthesize a result that
         # downstream scoring would silently accept as valid data
         log.warning("stream error (will retry if attempts remain): %s", e)
@@ -555,8 +565,10 @@ def run_benchmark():
     log.info("available models: %s", available)
     for label, cfg in MODELS.items():
         if cfg["served_model"] not in available:
-            log.error("model %s not loaded!", cfg["served_model"])
-            return
+            raise SystemExit(
+                f"model {cfg['served_model']!r} for {label!r} is not loaded; "
+                f"available models: {available}. Set BENCH_MODEL or update MODELS."
+            )
 
     csv_exists = CSV_PATH.exists() and CSV_PATH.stat().st_size > 0
     csv_file = open(CSV_PATH, "a", newline="")

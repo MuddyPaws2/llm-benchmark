@@ -15,7 +15,9 @@ lms server start -p 1234
 lms load your-model-1 --identifier model-1
 lms load your-model-2 --identifier model-2
 
-# 3. Edit MODELS dict in run_bench.py to match your loaded identifiers
+# 3. Edit MODELS dict in run_bench.py to match your loaded identifiers,
+#    or set BENCH_MODEL to the identifier reported by the server
+export BENCH_MODEL=your-loaded-model-id
 
 # 4. Run benchmark
 uv run python run_bench.py
