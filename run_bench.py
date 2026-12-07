@@ -33,14 +33,14 @@ def _normalize_base_url(base_url):
 
 
 BASE_URL = _normalize_base_url(
-    os.environ.get("BENCH_BASE_URL", "http://localhost:1234/v1")
+    os.environ.get("BENCH_BASE_URL", "http://localhost:1235/v1")
 )
 API_KEY = os.environ.get("BENCH_API_KEY", "lm-studio")
 
 MODELS = {
-    "glm_51_mlx_36bit": {
+    "qwen4-35b-a3b-mlx": {
         "served_model": os.environ.get(
-            "BENCH_MODEL", "/Users/macmini/models/GLM-5.1-RAM-420GB-MLX"
+            "BENCH_MODEL", "qwen4-35b-a3b-mlx"
         ),
         "quant": "MLX-3.6bit",
         "thinking": True,
